@@ -18,6 +18,17 @@ Choose **Add provider**, select a provider such as Anthropic or OpenAI, enter it
 
 Providers with native authentication need their native credentials instead. Bedrock, Vertex, Azure, and Codex use AWS credentials and a region, an ADC project, an `api-version`, and OAuth respectively; filling only the API-key field does not configure them.
 
+## Sign in with native authentication
+
+A catalog provider that authenticates through an account, not a key — Codex uses your ChatGPT subscription, GitHub Copilot your GitHub account — offers **Sign in** on its provider card once the optional sign-in surface is installed:
+
+```sh
+dsh plugin --profile web add @deepseek-ai/dsh-llm-pi-ai-oauth
+dsh --profile web
+```
+
+The card then shows **Sign in** for the provider you added; the flow renders the page to open, any code to enter, and the questions to answer, and the provider is usable once the grant is stored. **Signed in** with **Sign out** replaces the button while the credential is valid.
+
 ## Add a custom provider
 
 Choose **Add a custom provider** for a company gateway, self-hosted server, or provider absent from the installed catalog. Supply a lowercase Provider ID, base URL, API protocol, credential, and at least one model.

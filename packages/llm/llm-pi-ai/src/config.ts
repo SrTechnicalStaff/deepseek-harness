@@ -220,6 +220,13 @@ export interface Config {
    * and registers them the moment a settings section supplies profiles.
    */
   providers?: Record<string, PiAiProviderProfile>
+  /**
+   * Installed-catalog provider ids this instance withholds: they leave its
+   * configurable directory, its registered routes, and its sign-in flows, so
+   * another adapter family (e.g. a native implementation) can own them in the
+   * same composition. Each id must be a lowercase hyphenated identifier.
+   */
+  withheldProviders?: string[]
 }
 
 const thinkingBudgets = z.object({
@@ -339,7 +346,26 @@ const profile = z.object({
 /** Runtime schema for {@link Config}. */
 export const Config: z<Config> = z.object({
   providers: z.dict(profile).default({}),
+  withheldProviders: z.array(z.string().min(1)).default([]),
 })
+
+/**
+ * The withheld provider ids of one config snapshot, in declaration order.
+ * @param config - the snapshot.
+ * @returns lowercased ids; a segment outside the credential-key grammar is a
+ *   configuration error the whole mount fails on.
+ * @throws Error when a withheld id is not a lowercase hyphenated identifier.
+ */
+export function withheldOf(config: Config): string[] {
+  return (config.withheldProviders ?? []).map((provider) => {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(provider)) {
+      throw new Error(
+        `llm-pi-ai: withheldProviders entry "${provider}" must be a lowercase hyphenated identifier`,
+      )
+    }
+    return provider
+  })
+}
 
 /**
  * Reject a section this adapter could not serve. Registered as the settings

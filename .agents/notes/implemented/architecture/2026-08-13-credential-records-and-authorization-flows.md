@@ -55,7 +55,7 @@ Withdrawal settles an attempt whether or not its flow reacts to the signal. A fl
 
 `openai-codex` returns to the provider picker and to the Models page directory. All 38 installed providers offer sign-in: 31 collect a key through pi-ai's own prompt, six offer that beside a subscription login, and Codex offers only the subscription login.
 
-What this does not yet include is the surface: the wire contract that carries notices and prompts to the browser, and the Models-page control that starts a login. Until that lands, the flows are reachable only in-process, and a deployment still configures a key by typing it into the settings form.
+The surface shipped as the optional [provider sign-in bundle](2026-08-27-provider-sign-in-surface.md): `dsh-llm-pi-ai-oauth` mounts the seam, a Remote controller that carries notices and prompts to the browser, and the Models-page sign-in control. Default compositions stay without it; the flows remain reachable in-process until a profile installs the bundle.
 
 Two limits are recorded in the package READMEs rather than fixed. An attempt is not durable, so reloading the page mid-login abandons it. And signing out is `deleteRecord`, which forgets the record locally without telling the issuer; a provider needing a server-side revoke has nowhere to declare it.
 

@@ -1,0 +1,123 @@
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.primaryButton,
+.secondaryButton,
+.methodSelect,
+.promptInput {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--dsw-accent, #3478f6);
+  color: var(--dsw-on-accent, #fff);
+  border: 1px solid transparent;
+}
+
+.secondaryButton {
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--dsw-border, #d0d7e2);
+}
+
+.primaryButton:hover,
+.secondaryButton:hover {
+  filter: brightness(0.96);
+}
+
+.signedIn {
+  font-size: 0.8125rem;
+  color: var(--dsw-success, #1a7f37);
+}
+
+.methodSelect {
+  padding: 0.25rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--dsw-border, #d0d7e2);
+  border-radius: 0.5rem;
+}
+
+.signingIn {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.notices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.notice {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.noticeText {
+  flex: 1;
+}
+
+.noticeLink {
+  color: var(--dsw-accent, #3478f6);
+  text-decoration: none;
+}
+
+.noticeLink:hover {
+  text-decoration: underline;
+}
+
+.noticeCode {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--dsw-code-bg, rgba(127, 127, 127, 0.12));
+}
+
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.promptMessage {
+  font-size: 0.8125rem;
+}
+
+.promptInput {
+  width: 100%;
+  box-sizing: border-box;
+  cursor: text;
+}
+
+.selectOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.error {
+  font-size: 0.8125rem;
+  color: var(--dsw-danger, #cf222e);
+  margin: 0;
+}

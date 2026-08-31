@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-27-provider-sign-in-surface.md
+2026-08-27-provider-sign-in-surface.md: 642b4f9886c14deb9fa9be1321aa4c5ddbc16f43
+2026-08-27-provider-sign-in-surface.zh.md: 77eadd4ee56b3365493e521f61bd07d6ff4e5c4c

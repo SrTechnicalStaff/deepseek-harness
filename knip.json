@@ -739,6 +739,11 @@
         "@deepseek-ai/.+"
       ]
     },
+    "packages/bundle/llm-pi-ai-oauth": {
+      "ignoreDependencies": [
+        "@deepseek-ai/.+"
+      ]
+    },
     "packages/bundle/headless": {
       "ignoreDependencies": [
         "@deepseek-ai/dsh-code-runtime-worker-thread"

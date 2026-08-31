@@ -64,7 +64,7 @@ import { deepEqualJson, installSettingsSection, settingsNamespace } from '@deeps
 import { PiAiAdapter } from './adapter.ts'
 import { authContextFrom, credentialStoreFrom } from './auth.ts'
 import { catalogProviderIds } from './catalog.ts'
-import { assertServiceable, Config, resolveProfiles } from './config.ts'
+import { assertServiceable, Config, resolveProfiles, withheldOf } from './config.ts'
 import type { ResolvedPiAiProviderProfile } from './config.ts'
 import { discoverModels } from './discovery.ts'
 import { registerPiAiFlows } from './login.ts'
@@ -95,11 +95,15 @@ const NS = settingsNamespace('llm-pi-ai')
  * Sorted by provider so a settings document that merely reorders its keys is
  * not mistaken for a route change.
  */
-function registrationFacts(profiles: ReadonlyMap<string, ResolvedPiAiProviderProfile>): unknown {
+function registrationFacts(
+  profiles: ReadonlyMap<string, ResolvedPiAiProviderProfile>,
+  withheld: readonly string[],
+): unknown {
   return [...profiles.entries()]
-    // `displayName` rides along because the registry hands it to every selector
-    // through `providerInfo()`: a rename that did not re-register would leave
-    // the old label showing until some unrelated fact happened to change.
+    .filter(([provider]) => !withheld.includes(provider))
+    // `displayName` rides along because the registry hands it to every
+    // selector through `providerInfo()`: a rename that did not re-register
+    // would leave the old label showing until some unrelated fact changed.
     .map(([provider, profile]) => ({
       provider,
       displayName: profile.displayName,
@@ -112,13 +116,17 @@ function registrationFacts(profiles: ReadonlyMap<string, ResolvedPiAiProviderPro
  * The configurable-provider directory: every installed catalog route, plus
  * every route the current profiles declare. A hand-declared route has no
  * catalog entry, so without this union it would have no settings address and
- * configuration surfaces could neither show nor edit it.
+ * configuration surfaces could neither show nor edit it. Catalog providers
+ * this instance withholds are excluded — another adapter family owns them.
  * @param profiles - the currently resolved provider profiles.
+ * @param withheld - provider ids this instance does not serve.
  * @returns the directory entries in catalog order, declared routes last.
  */
 function directoryEntries(
   profiles: ReadonlyMap<string, ResolvedPiAiProviderProfile>,
+  withheld: readonly string[],
 ): LlmConfigurableProvider[] {
+  const withheldSet = new Set(withheld)
   const catalog = new Set(catalogProviderIds())
   const entries = new Map<string, LlmConfigurableProvider>()
   const declare = (provider: string, displayName: string): void => {
@@ -133,8 +141,12 @@ function directoryEntries(
       declared: !catalog.has(provider),
     })
   }
-  for (const provider of catalog) declare(provider, provider)
-  for (const [provider, profile] of profiles) declare(provider, profile.displayName)
+  for (const provider of catalog) {
+    if (!withheldSet.has(provider)) declare(provider, provider)
+  }
+  for (const [provider, profile] of profiles) {
+    if (!withheldSet.has(provider)) declare(provider, profile.displayName)
+  }
   return [...entries.values()]
 }
 
@@ -157,12 +169,24 @@ export function apply(ctx: Context, config: Config): void {
   const profiles = (): ReadonlyMap<string, ResolvedPiAiProviderProfile> => {
     const raw = current()
     if (raw === lastRaw && memoized !== undefined) return memoized
+    // `withheldOf` is part of the same snapshot: a withhold-list change must
+    // re-resolve (and thereby re-register) just like a route change.
+    withheldOf(raw)
     const next = resolveProfiles(raw.providers)
     lastRaw = raw
     memoized = next
     return next
   }
   profiles()
+
+  /** The provider ids this instance withholds, in declaration order. */
+  const withheld = (): readonly string[] => {
+    const raw = current()
+    return raw === lastRaw && memoized !== undefined
+      ? withheldOf(lastRaw)
+      : withheldOf(raw)
+  }
+  withheld()
 
   const resolveApiKey = async (
     provider: string,
@@ -215,7 +239,7 @@ export function apply(ctx: Context, config: Config): void {
   // Scoped to the authorization seam rather than injected outright, because a
   // composition without it (headless, ACP) simply has no surface to sign in
   // from, while everything else this plugin does still works.
-  ctx.inject(['authorization'], (authorized) => { registerPiAiFlows(authorized, auth) })
+  ctx.inject(['authorization'], (authorized) => { registerPiAiFlows(authorized, auth, withheld()) })
   // The full installed catalog is configurable from the moment the plugin
   // mounts — dormant or not — so configuration surfaces can offer every
   // pi-ai provider before any route exists. Hand-declared routes join it as
@@ -223,7 +247,7 @@ export function apply(ctx: Context, config: Config): void {
   let directory: DirectoryRegistrationHandle | undefined
   let directoryFacts: unknown
   const ensureDirectory = (): void => {
-    const entries = directoryEntries(profiles())
+    const entries = directoryEntries(profiles(), withheld())
     if (deepEqualJson(entries, directoryFacts)) return
     // Atomic replace, never dispose-then-register: a route another adapter
     // family already declares (a profile keyed `deepseek-official`) would
@@ -268,7 +292,7 @@ export function apply(ctx: Context, config: Config): void {
   let registration: AdapterRegistrationHandle | undefined
   let registeredFacts: unknown
   const ensureRegistrationFacts = (): void => {
-    const facts = registrationFacts(profiles())
+    const facts = registrationFacts(profiles(), withheld())
     if (deepEqualJson(facts, registeredFacts)) return
     // The registry captures the route set and each route's retry policy at
     // registration, so a change to either must re-register. The swap is
@@ -276,7 +300,7 @@ export function apply(ctx: Context, config: Config): void {
     // conflicting route leaves the previous routes serving requests, and
     // `registeredFacts` only advances once the registry actually holds the
     // new set — so returning to a working configuration always re-applies.
-    const routes = [...profiles().keys()]
+    const routes = [...profiles().keys()].filter(provider => !withheld().includes(provider))
     if (registration === undefined) {
       // Dormant bare mount: nothing is registered until a section supplies
       // profiles, and an empty section keeps it that way.

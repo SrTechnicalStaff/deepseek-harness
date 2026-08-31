@@ -64,6 +64,26 @@ describe('login flows in a real composition', () => {
     expect(codex?.methods.map(method => method.id)).toEqual(['oauth'])
   })
 
+  it('withholds a provider from the directory, its routes, and its sign-in flows', async () => {
+    const dir = await home()
+    const config: LlmPiAi.Config = {
+      providers: { 'opencode-go': { apiKeyEnv: 'OPENCODE_GO_API_KEY' } },
+      withheldProviders: ['openai-codex'],
+    }
+    const ctx = await boot(dir, config, { authorization: true })
+
+    const directory = ctx.llm.listConfigurableProviders().map(entry => entry.provider)
+    expect(directory).not.toContain('openai-codex')
+    expect(directory).toContain('opencode-go')
+    expect(ctx.llm.listProviders().map(provider => provider.id)).toEqual(['opencode-go'])
+    expect(ctx.authorization.describe(LlmPiAi.recordKeyFor('openai-codex'))).toBeUndefined()
+  })
+
+  it('fails loud on a withheld id outside the record grammar', async () => {
+    await expect(boot(await home(), { withheldProviders: ['OPENAI-CODX'] }))
+      .rejects.toThrow(/must be a lowercase hyphenated identifier/)
+  })
+
   it('mounts without the seam, and simply offers no sign-in', async () => {
     const ctx = await boot(await home(), {})
 

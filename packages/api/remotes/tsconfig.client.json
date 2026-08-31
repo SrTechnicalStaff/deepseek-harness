@@ -55,6 +55,12 @@
       "path": "../../settings/settings"
     },
     {
+      "path": "../../credentials/authorization"
+    },
+    {
+      "path": "../authorization-controller"
+    },
+    {
       "path": "../../subagent/subagent"
     },
     {

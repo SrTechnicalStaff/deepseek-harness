@@ -18,6 +18,17 @@
 
 使用原生认证的提供方需要各自的原生凭据。Bedrock、Vertex、Azure 和 Codex 分别使用 AWS 凭据与区域、ADC 项目、`api-version` 和 OAuth；只填写 API 密钥字段无法完成配置。
 
+## 使用原生认证登录
+
+通过账户而非密钥认证的目录提供方——Codex 使用你的 ChatGPT 订阅，GitHub Copilot 使用你的 GitHub 账户——在安装可选的登录界面后，会在其 provider 卡片上提供**登录**：
+
+```sh
+dsh plugin --profile web add @deepseek-ai/dsh-llm-pi-ai-oauth
+dsh --profile web
+```
+
+之后，你添加的提供方卡片会显示**登录**；该流程会渲染要打开的页面、需要输入的验证码和要回答的问题，grant 存储后即可使用该提供方。凭据有效期间，**已登录**与**退出登录**会取代按钮。
+
 ## 添加自定义提供方
 
 对于公司网关、自建服务器或已安装目录中不存在的提供方，选择**添加自定义提供方**。提供小写 Provider ID、基础 URL、API 协议、凭据和至少一个模型。

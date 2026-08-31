@@ -55,7 +55,7 @@ seam 的边缘与写入路径同一纪律。prompt 被拒是结果而非故障�
 
 `openai-codex` 回到提供方选择器与 Models 页目录。全部 38 个已安装提供方都提供登录入口：31 个经 pi-ai 自己的提示收取密钥，6 个在此之外还提供订阅登录，Codex 只提供订阅登录。
 
-尚未包含的是界面：把 notice 与 prompt 送到浏览器的 wire 契约，以及 Models 页上发起登录的控件。在那之前，flow 只能在进程内触达，部署方仍然通过在设置表单里输入密钥来配置。
+界面已作为可选的 [provider 登录 bundle](2026-08-27-provider-sign-in-surface.zh.md) 发布：`dsh-llm-pi-ai-oauth` 挂载 seam、一个把 notice 与 prompt 送往浏览器的 Remote 控制器，以及 Models 页上的登录控件。默认组成仍不含它；在 profile 安装 bundle 之前，flow 只能在进程内触达。
 
 有两项限制记在包 README 里而非就地修复。一次尝试不可持久，登录途中刷新页面会丢弃它。登出即 `deleteRecord`，它只在本地遗忘而不通知签发方；需要服务端吊销的提供方无处声明这一点。
 

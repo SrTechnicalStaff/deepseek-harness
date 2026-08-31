@@ -40,6 +40,12 @@
       "path": "../../settings/settings"
     },
     {
+      "path": "../../credentials/authorization"
+    },
+    {
+      "path": "../authorization-controller"
+    },
+    {
       "path": "../../core/scope"
     },
     {

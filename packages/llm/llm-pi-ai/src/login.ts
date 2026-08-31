@@ -109,16 +109,20 @@ function restate(prompt: AuthPrompt): AuthorizationPrompt {
 }
 
 /**
- * Register one authorization flow per installed provider that ships a login.
+ * Register one authorization flow per installed provider that ships a login,
+ * except the ids this instance withholds.
  *
  * Registration is unconditional on configuration: a provider has to be signed
  * into before a route for it is worth adding, so the flow exists from the
  * moment the plugin mounts rather than appearing once a profile does.
  * @param ctx - the plugin context carrying `ctx.authorization`.
  * @param auth - the injectables every collection here is built with.
+ * @param withheld - provider ids another adapter family owns; their flows are not offered.
  */
-export function registerPiAiFlows(ctx: Context, auth: PiAiAuthInjection): void {
+export function registerPiAiFlows(ctx: Context, auth: PiAiAuthInjection, withheld: readonly string[] = []): void {
+  const withheldSet = new Set(withheld)
   for (const providerId of catalogProviderIds()) {
+    if (withheldSet.has(providerId)) continue
     const provider = catalogProvider(providerId)
     const [first, ...rest] = loginMethods(provider)
     /* v8 ignore next 3 -- every id here names an installed provider and every
