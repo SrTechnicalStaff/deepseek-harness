@@ -148,6 +148,8 @@
     "release:verify-packed-install": "tsx scripts/release/verify-packed-install.ts",
     "release:publish": "tsx scripts/release/publish.ts",
     "dsh": "node --import tsx/esm apps/cli/src/bin.ts",
+    "install:shortcut": "powershell -ExecutionPolicy Bypass -File scripts/install-desktop-shortcut.ps1",
+    "launch:web": "powershell -ExecutionPolicy Bypass -File scripts/launch-web.ps1",
     "demo:ptc": "node scripts/demo-ptc.mjs",
     "demo:inspector": "node --import tsx/esm apps/cli/src/bin.ts web --patch ./packages/experimental/inspector/cordis.source.patch.yml",
     "mock:llm": "node --import tsx packages/test-support/llm-mock-server/src/bin.ts",
