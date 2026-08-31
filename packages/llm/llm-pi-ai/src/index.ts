@@ -63,7 +63,7 @@ import type {} from '@deepseek-ai/dsh-fs'
 import { deepEqualJson, installSettingsSection, settingsNamespace } from '@deepseek-ai/dsh-settings'
 import { PiAiAdapter } from './adapter.ts'
 import { authContextFrom, credentialStoreFrom } from './auth.ts'
-import { catalogProviderIds } from './catalog.ts'
+import { catalogProvider, catalogProviderIds } from './catalog.ts'
 import { assertServiceable, Config, resolveProfiles, withheldOf } from './config.ts'
 import type { ResolvedPiAiProviderProfile } from './config.ts'
 import { discoverModels } from './discovery.ts'
@@ -142,7 +142,9 @@ function directoryEntries(
     })
   }
   for (const provider of catalog) {
-    if (!withheldSet.has(provider)) declare(provider, provider)
+    if (withheldSet.has(provider)) continue
+    const displayName = catalogProvider(provider)?.name ?? provider
+    declare(provider, displayName)
   }
   for (const [provider, profile] of profiles) {
     if (!withheldSet.has(provider)) declare(provider, profile.displayName)

@@ -88,13 +88,13 @@ describe('pi-ai login flows', () => {
     // The OAuth-only provider is exactly the case this exists for: nothing
     // else could ever configure it.
     expect(offered.find(entry => entry.key === CODEX)?.methods)
-      .toEqual([{ id: 'oauth', label: expect.stringContaining('ChatGPT') as string }])
+      .toEqual([{ id: 'oauth', label: expect.stringContaining('OpenAI') as string }])
     // A provider offering both keeps both, the subscription login first.
     expect(offered.find(entry => entry.key === recordKeyFor('anthropic'))?.methods.map(one => one.id))
       .toEqual(['oauth', 'api-key'])
     // A key-only provider still gets a flow, because pi-ai collects the key
     // through its own prompt rather than leaving it to the settings form.
-    expect(offered.find(entry => entry.key === recordKeyFor('deepseek'))?.methods.map(one => one.id))
+    expect(offered.find(entry => entry.key === recordKeyFor('openai'))?.methods.map(one => one.id))
       .toEqual(['api-key'])
   })
 

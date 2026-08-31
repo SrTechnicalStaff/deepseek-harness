@@ -8,30 +8,33 @@
  */
 
 import { createModels } from '@earendil-works/pi-ai'
-import type { AuthEvent, AuthPrompt, AuthType, Provider } from '@earendil-works/pi-ai'
+import type { AuthEvent, AuthPrompt, AuthType } from '@earendil-works/pi-ai'
 import type { Context } from '@deepseek-ai/cordis'
 import type { AuthorizationMethod, AuthorizationPrompt, AuthorizationSession } from '@deepseek-ai/dsh-authorization'
 import { isCredentialKeySegment } from '@deepseek-ai/dsh-credentials'
 import { catalogProvider, catalogProviderIds } from './catalog.ts'
+import { catalogProvider as harnessCatalogProvider } from '@deepseek-ai/dsh-llm-catalog'
 import { recordKeyFor } from './auth.ts'
 import type { PiAiAuthInjection } from './adapter.ts'
 
 /**
- * The login methods one catalog provider offers.
- *
- * A method appears only when pi-ai can actually run it: `oauth` always carries
- * a `login`, while an api-key method has one only when the provider collects
- * its key interactively — which every installed one currently does, so a key is
- * typed into pi-ai's own prompt rather than into the settings form.
- * @param provider - the installed catalog provider, if pi-ai ships one.
+ * The login methods one catalog provider offers (D-V04: catalog data).
+ * @param providerId - harness catalog provider id.
  * @returns its methods, most preferred first; empty when it offers no login.
  */
-function loginMethods(provider: Provider | undefined): AuthorizationMethod[] {
+function loginMethods(providerId: string): AuthorizationMethod[] {
+  const harness = harnessCatalogProvider(providerId)
+  if (harness === undefined) return []
   const methods: AuthorizationMethod[] = []
-  const oauth = provider?.auth.oauth
-  if (oauth !== undefined) methods.push({ id: 'oauth', label: oauth.loginLabel ?? oauth.name })
-  const apiKey = provider?.auth.apiKey
-  if (apiKey?.login !== undefined) methods.push({ id: 'api-key', label: apiKey.name })
+  if (harness.auth.oauth) {
+    // Label from harness auth or fallback to provider displayName
+    const label = harness.auth.label ?? `${harness.displayName} OAuth`
+    methods.push({ id: 'oauth', label })
+  }
+  if (harness.auth.apiKeyLogin || (harness.auth.apiKeyEnv && harness.auth.apiKeyEnv.length > 0)) {
+    const label = harness.auth.label ?? `${harness.displayName} API key`
+    methods.push({ id: 'api-key', label })
+  }
   return methods
 }
 
@@ -123,12 +126,13 @@ export function registerPiAiFlows(ctx: Context, auth: PiAiAuthInjection, withhel
   const withheldSet = new Set(withheld)
   for (const providerId of catalogProviderIds()) {
     if (withheldSet.has(providerId)) continue
+    const harness = harnessCatalogProvider(providerId)
     const provider = catalogProvider(providerId)
-    const [first, ...rest] = loginMethods(provider)
+    const [first, ...rest] = loginMethods(providerId)
     /* v8 ignore next 3 -- every id here names an installed provider and every
        installed provider ships a login, so no entry is skipped; the guard
        is what keeps that from becoming a crash if either stops being true. */
-    if (provider === undefined || first === undefined) continue
+    if (provider === undefined || harness === undefined || first === undefined) continue
     /* v8 ignore next 7 -- every installed catalog id is a lowercase
        hyphenated identifier; the guard keeps a future upstream id outside the
        record grammar (dotted or uppercase, as vendor ids elsewhere already
@@ -141,7 +145,7 @@ export function registerPiAiFlows(ctx: Context, auth: PiAiAuthInjection, withhel
     }
     ctx.authorization.registerFlow({
       key: recordKeyFor(providerId),
-      label: provider.name,
+      label: harness.displayName,
       methods: [first, ...rest],
       async run(session) {
         // A collection of its own, holding only the provider being signed

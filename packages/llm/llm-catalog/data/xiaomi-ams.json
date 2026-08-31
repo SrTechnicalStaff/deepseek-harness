@@ -1,0 +1,100 @@
+{
+  "provider": {
+    "id": "xiaomi-ams",
+    "displayName": "Xiaomi AMS",
+    "protocols": [
+      "openai-completions"
+    ],
+    "baseUrls": {
+      "openai-completions": "https://token-plan-ams.xiaomimimo.com/v1"
+    },
+    "auth": {
+      "apiKeyEnv": [
+        "XIAOMI_TOKEN_PLAN_AMS_API_KEY"
+      ],
+      "apiKeyLogin": true,
+      "label": "Xiaomi Token Plan AMS"
+    }
+  },
+  "models": {
+    "openai-completions": {
+      "mimo-v2-pro": {
+        "id": "mimo-v2-pro",
+        "name": "MiMo-V2-Pro",
+        "api": "openai-completions",
+        "provider": "xiaomi-ams",
+        "baseUrl": "https://token-plan-ams.xiaomimimo.com/v1",
+        "compat": {
+          "requiresReasoningContentOnAssistantMessages": true,
+          "thinkingFormat": "deepseek"
+        },
+        "reasoning": true,
+        "input": [
+          "text"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 131072
+      },
+      "mimo-v2.5": {
+        "id": "mimo-v2.5",
+        "name": "MiMo-V2.5",
+        "api": "openai-completions",
+        "provider": "xiaomi-ams",
+        "baseUrl": "https://token-plan-ams.xiaomimimo.com/v1",
+        "compat": {
+          "requiresReasoningContentOnAssistantMessages": true,
+          "thinkingFormat": "deepseek"
+        },
+        "reasoning": true,
+        "input": [
+          "text",
+          "image"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 131072
+      },
+      "mimo-v2.5-pro": {
+        "id": "mimo-v2.5-pro",
+        "name": "MiMo-V2.5-Pro",
+        "api": "openai-completions",
+        "provider": "xiaomi-ams",
+        "baseUrl": "https://token-plan-ams.xiaomimimo.com/v1",
+        "compat": {
+          "requiresReasoningContentOnAssistantMessages": true,
+          "thinkingFormat": "deepseek"
+        },
+        "reasoning": true,
+        "input": [
+          "text"
+        ],
+        "cost": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0
+        },
+        "contextWindow": 1048576,
+        "maxTokens": 131072
+      }
+    }
+  },
+  "provenance": {
+    "source": "@earendil-works/pi-ai",
+    "version": "0.84.2",
+    "originalId": "xiaomi-token-plan-ams",
+    "syncedAt": "2026-08-31T11:15:54.209Z",
+    "hash": "7ce8ed244672"
+  }
+}

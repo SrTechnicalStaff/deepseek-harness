@@ -1362,6 +1362,8 @@ importers:
         specifier: workspace:^
         version: link:../../core/session
 
+  packages/bundle/llm-engine: {}
+
   packages/bundle/llm-pi-ai-oauth:
     dependencies:
       '@deepseek-ai/dsh-api-authorization-controller':
@@ -6359,6 +6361,15 @@ importers:
         specifier: workspace:^
         version: link:../../typert/protocol
 
+  packages/llm/llm-catalog:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
+
   packages/llm/llm-deepseek:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -6423,6 +6434,28 @@ importers:
         specifier: workspace:^
         version: link:../../util/timeout
 
+  packages/llm/llm-engine:
+    dependencies:
+      eventsource-parser:
+        specifier: ^3.1.0
+        version: 3.1.0
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-attachment':
+        specifier: workspace:^
+        version: link:../../attachment/attachment
+      '@deepseek-ai/dsh-credentials':
+        specifier: workspace:^
+        version: link:../../credentials/credentials
+      '@deepseek-ai/dsh-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
+      '@deepseek-ai/dsh-llm':
+        specifier: workspace:^
+        version: link:../llm
+
   packages/llm/llm-openai-codex:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -6459,6 +6492,9 @@ importers:
 
   packages/llm/llm-pi-ai:
     dependencies:
+      '@deepseek-ai/dsh-llm-catalog':
+        specifier: workspace:^
+        version: link:../llm-catalog
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery

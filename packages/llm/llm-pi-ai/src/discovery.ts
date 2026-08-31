@@ -211,8 +211,8 @@ export async function discoverModels(
   }
   if (request.baseURL === undefined || request.baseURL.length === 0) {
     throw new LlmError(
-      `pi-ai ships no catalog for provider "${request.provider ?? ''}", so its models can only come from its`
-      + " endpoint; set a baseURL, or enter this provider's models by hand",
+      `the harness catalog no longer describes provider "${request.provider ?? ''}", so its models can only come from its`
+      + " endpoint; declare models, or set a baseURL to interrogate — or enter this provider's models by hand",
       'DISCOVERY_FAILED',
     )
   }
@@ -225,7 +225,7 @@ export async function discoverModels(
   const api = request.api ?? 'openai-completions'
   if (!LISTABLE_PROTOCOLS.has(api)) {
     throw new LlmError(
-      `pi-ai protocol "${api}" has no model listing this build can read; enter this provider's models by hand`,
+      `protocol "${api}" has no model listing this build can read; enter this provider's models by hand`,
       'DISCOVERY_UNSUPPORTED',
     )
   }

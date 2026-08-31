@@ -1,0 +1,18 @@
+# Bundle: first-party engine for cohort 1, mounted alongside the pi-ai tail.
+# D-V09: providers migrate per cohort with both engines mounted until the tail
+# is empty. Cohort 1 is openrouter, opencode-zen, opencode-go, anthropic,
+# and claude-code plus any other provider the first cohort review selects;
+# pi-ai serves the remaining tail. Route ownership is registry-level, so
+# migration never rewires a request path; it re-owns a provider.
+patches:
+  # The engine is dormant until a profile supplies a cohort-1 provider; the
+  # bundle's withhold of the tail ensures no duplicate adapter registration.
+  - id: llm-engine
+    name: '@deepseek-ai/dsh-llm-engine'
+    config:
+      providers:
+        openrouter: {}
+        opencode-zen: {}
+        opencode-go: {}
+        anthropic: {}
+        claude-code: {}

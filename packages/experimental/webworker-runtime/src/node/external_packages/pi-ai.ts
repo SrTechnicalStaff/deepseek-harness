@@ -26,16 +26,15 @@ export const getSupportedThinkingLevels = notImplementedFail(MODULE, 'getSupport
 /** Context-overflow predicate (unavailable). */
 export const isContextOverflow = notImplementedFail(MODULE, 'isContextOverflow')
 
-/** Builtin provider ids of pi-ai 0.84.2, in catalog order. */
+/** Builtin provider ids of the harness catalog (D-V03 audited order). */
 const BUILTIN_PROVIDER_IDS: readonly string[] = [
-  'amazon-bedrock', 'ant-ling', 'anthropic', 'azure-openai-responses', 'baseten', 'cerebras',
-  'cloudflare-ai-gateway', 'cloudflare-workers-ai', 'deepseek', 'fireworks', 'github-copilot',
-  'google', 'google-vertex', 'groq', 'huggingface', 'kimi-coding', 'minimax', 'minimax-cn',
-  'mistral', 'moonshotai', 'moonshotai-cn', 'nvidia', 'openai', 'openai-codex', 'opencode',
-  'opencode-go', 'openrouter', 'qwen-token-plan', 'qwen-token-plan-cn',
-  'qwen-token-plan-individual', 'together',
-  'vercel-ai-gateway', 'xai', 'xiaomi', 'xiaomi-token-plan-ams', 'xiaomi-token-plan-cn',
-  'xiaomi-token-plan-sgp', 'zai', 'zai-coding-cn',
+  'anthropic', 'claude-code', 'openai', 'openai-codex', 'openrouter', 'opencode-zen',
+  'opencode-go', 'google', 'xai', 'mistral', 'groq', 'fireworks', 'together',
+  'huggingface', 'nvidia', 'cerebras', 'baseten', 'zai', 'moonshotai', 'moonshotai-cn',
+  'minimax', 'minimax-cn', 'kimi-coding', 'xiaomi', 'ant-ling', 'github-copilot',
+  'cloudflare-ai-gateway', 'cloudflare-workers-ai', 'vercel-ai-gateway',
+  'azure-openai-responses', 'amazon-bedrock', 'google-vertex', 'qwen', 'qwen-cn',
+  'qwen-individual', 'xiaomi-ams', 'xiaomi-cn', 'xiaomi-sgp', 'zai-coding-cn',
 ]
 
 /**

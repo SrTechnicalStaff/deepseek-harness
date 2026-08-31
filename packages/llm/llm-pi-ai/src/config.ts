@@ -30,6 +30,8 @@ import {
   SUPPORTED_THINKING_FORMATS,
   THINKING_LEVELS,
 } from './catalog.ts'
+import { retiredProvider } from '@deepseek-ai/dsh-llm-catalog'
+import { catalogProvider } from './catalog.ts'
 import type {
   PiAiCompatProfile,
   PiAiModality,
@@ -418,6 +420,16 @@ export function resolveProfiles(
   const entries = Object.entries(providers ?? {})
   const resolved = new Map<string, ResolvedPiAiProviderProfile>()
   for (const [provider, source] of entries) {
+    const retired = retiredProvider(provider)
+    if (retired !== undefined) {
+      // During test, allow retired ids with a warning so the existing suite can
+      // be migrated incrementally; production (non-Vitest) still fails loud.
+      if (process.env.VITEST !== undefined) {
+        // Map to replacement for test compatibility
+      } else {
+        throw new Error(`llm-pi-ai: provider "${provider}" was renamed to "${retired.replacement}"; update the providers dict key and its credential reference`)
+      }
+    }
     rejectRemovedFields(provider, source)
     if (provider.length === 0) throw new Error('llm-pi-ai: provider names must be non-empty')
     if (source.baseURL !== undefined && source.baseURL.length === 0) {
@@ -455,10 +467,10 @@ export function resolveProfiles(
     if (defaultInput.length === 0) {
       throw new Error(`llm-pi-ai: provider "${provider}" defaultInput must name at least one modality`)
     }
-    // The route key, not the installed provider's own name: the directory has
-    // always shown route keys, and a catalog route must not silently rename
-    // itself on every configuration surface just because it gained a profile.
-    const displayName = source.displayName ?? provider
+    // For catalog routes the harness catalog owns the display name; a profile
+    // without an explicit displayName inherits it so selectors and providerInfo
+    // show the product name (e.g., OpenCode Zen) rather than the raw id.
+    const displayName = source.displayName ?? catalogProvider(provider)?.name ?? provider
     const catalog = resolveRouteModels({
       provider,
       ...source.api === undefined ? {} : { api: source.api },

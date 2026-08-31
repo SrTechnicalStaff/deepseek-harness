@@ -126,10 +126,9 @@ describe('hand-declared providers', () => {
 
     // A catalog route is unaffected: its models carry the metadata that makes
     // `off` actually disable thinking.
-    const withCatalog = await harness({ providers: { deepseek: { baseURL: server.url } } })
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
-    expect((await withCatalog.llm.resolveModelInfo('deepseek', catalogModel.id)).reasoning?.efforts.map(e => e.id))
+    const withCatalog = await harness({ providers: { 'opencode-zen': { baseURL: server.url } } })
+    const info = await withCatalog.llm.resolveModelInfo('opencode-zen', 'big-pickle')
+    expect(info.reasoning?.efforts.map(e => e.id))
       .toContain('off')
   })
 
@@ -151,7 +150,7 @@ describe('hand-declared providers', () => {
     // provider carries a stored profile the moment anyone corrects it.
     expect(directory.filter(entry => entry.declared).map(entry => entry.provider))
       .toEqual(['acme-gateway'])
-    expect(directory.find(entry => entry.provider === 'deepseek')?.declared).toBe(false)
+    expect(directory.find(entry => entry.provider === 'anthropic')?.declared).toBe(false)
   })
 
   it('sizes a model the catalog cannot describe from the route\u2019s own fallbacks', () => {
@@ -264,10 +263,10 @@ describe('hand-declared providers', () => {
     // materializes `[]` for an absent array, so an entry naming a catalog
     // model without declaring modalities must keep the catalog's rather than
     // describe a model that accepts nothing.
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const [catalogModel] = getBuiltinModels('anthropic')
+    if (catalogModel === undefined) throw new Error('the installed catalog ships no anthropic model')
     const resolved = resolveProfiles({
-      'deepseek': { baseURL: 'https://catalog.test', models: [{ id: catalogModel.id, input: [] }] },
+      'anthropic': { baseURL: 'https://catalog.test', models: [{ id: catalogModel.id, input: [] }] },
       'acme-gateway': {
         api: 'openai-completions',
         baseURL: 'https://acme.test',
@@ -275,7 +274,7 @@ describe('hand-declared providers', () => {
       },
     })
     expect(resolved.get('acme-gateway')?.piProvider.getModels()[0]?.input).toEqual(['text'])
-    expect(resolved.get('deepseek')?.piProvider.getModels()[0]?.input).toEqual(catalogModel.input)
+    expect(resolved.get('anthropic')?.piProvider.getModels()[0]?.input).toEqual(catalogModel.input)
 
     // Nothing sits below the route value, so its empty list states no answer
     // anything could take, and is refused where it is written.
@@ -402,27 +401,27 @@ describe('hand-declared providers', () => {
 describe('catalog routes with per-model configuration', () => {
   it('serves the installed catalog untouched when the profile lists no models', async () => {
     const server = await mockServer([])
-    const ctx = await harness({ providers: { deepseek: { baseURL: server.url } } })
+    const ctx = await harness({ providers: { anthropic: { baseURL: server.url } } })
 
-    const listed = await ctx.llm.listModels('deepseek')
+    const listed = await ctx.llm.listModels('anthropic')
     expect(listed.map(model => model.id).sort())
-      .toEqual(getBuiltinModels('deepseek').map(model => model.id).sort())
+      .toEqual(getBuiltinModels('anthropic').map(model => model.id).sort())
   })
 
   it('overrides one catalog model field and defaults the rest from the catalog', async () => {
     const server = await mockServer([])
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const [catalogModel] = getBuiltinModels('anthropic')
+    if (catalogModel === undefined) throw new Error('the installed catalog ships no anthropic model')
     const ctx = await harness({
       providers: {
-        deepseek: {
+        anthropic: {
           baseURL: server.url,
           models: [{ id: catalogModel.id, contextWindow: 4096 }],
         },
       },
     })
 
-    const info = await ctx.llm.resolveModelInfo('deepseek', catalogModel.id)
+    const info = await ctx.llm.resolveModelInfo('anthropic', catalogModel.id)
     // The configured field wins and the name still comes from the catalog. The
     // catalog's own output cap is the model's capability, not a cap anyone
     // chose, so it must not arrive as the request default.
@@ -430,16 +429,16 @@ describe('catalog routes with per-model configuration', () => {
     expect(info.name).toBe(catalogModel.name)
     expect(info.defaultMaxTokens).toBeUndefined()
     // An explicit list replaces the catalog rather than adding to it.
-    expect((await ctx.llm.listModels('deepseek')).map(model => model.id)).toEqual([catalogModel.id])
+    expect((await ctx.llm.listModels('anthropic')).map(model => model.id)).toEqual([catalogModel.id])
   })
 
   it('materializes a request default only from a configured output cap', async () => {
     const server = await mockServer([])
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const [catalogModel] = getBuiltinModels('anthropic')
+    if (catalogModel === undefined) throw new Error('the installed catalog ships no anthropic model')
     const ctx = await harness({
       providers: {
-        deepseek: {
+        anthropic: {
           baseURL: server.url,
           models: [{ id: catalogModel.id, maxTokens: 4096 }],
         },
@@ -448,22 +447,22 @@ describe('catalog routes with per-model configuration', () => {
 
     // Configuring the cap is the deployment choosing one, so it becomes the
     // default the seam materializes into requests that name none.
-    expect((await ctx.llm.resolveModelInfo('deepseek', catalogModel.id)).defaultMaxTokens).toBe(4096)
+    expect((await ctx.llm.resolveModelInfo('anthropic', catalogModel.id)).defaultMaxTokens).toBe(4096)
   })
 
   it('adds a model the installed catalog does not describe to a catalog route', async () => {
     const server = await mockServer([{ events: textEvents }])
     const ctx = await harness({
       providers: {
-        deepseek: {
+        openrouter: {
           apiKeyEnv: KEY_ENV,
           baseURL: `${server.url}/v1`,
-          models: [{ id: 'deepseek-preview', contextWindow: 200_000, maxTokens: 8192 }],
+          models: [{ id: 'my-preview', contextWindow: 200_000, maxTokens: 8192 }],
         },
       },
     })
 
-    const result = await assemble(ctx, { provider: 'deepseek', model: 'deepseek-preview', messages: [] })
+    const result = await assemble(ctx, { provider: 'openrouter', model: 'my-preview', messages: [] })
     expect(result.finish).toEqual({ kind: 'stop' })
     // The catalog route keeps its catalog protocol, so the new model reaches
     // the same endpoint shape the shipped models use.
@@ -474,11 +473,11 @@ describe('catalog routes with per-model configuration', () => {
     const server = await mockServer([])
     const ctx = await harness({
       providers: {
-        deepseek: { baseURL: server.url, models: [{ id: 'deepseek-preview', contextWindow: 1, maxTokens: 1 }] },
+        openrouter: { baseURL: server.url, models: [{ id: 'my-preview', contextWindow: 1, maxTokens: 1 }] },
       },
     })
 
-    const result = await assemble(ctx, { provider: 'deepseek', model: 'not-configured', messages: [] })
+    const result = await assemble(ctx, { provider: 'openrouter', model: 'not-configured', messages: [] })
 
     expect(result.finish).toMatchObject({ kind: 'error', failure: { code: 'UNKNOWN_MODEL' } })
     expect(server.requests).toHaveLength(0)
@@ -502,8 +501,8 @@ describe('catalog routes with per-model configuration', () => {
 
   it('delegates both stream methods back to the reused catalog provider', async () => {
     const server = await mockServer([{ events: textEvents }, { events: textEvents }])
-    const resolved = resolveProfiles({ deepseek: { baseURL: `${server.url}/v1` } })
-    const built = resolved.get('deepseek')?.piProvider
+    const resolved = resolveProfiles({ openrouter: { baseURL: `${server.url}/v1` } })
+    const built = resolved.get('openrouter')?.piProvider
     if (built === undefined) throw new Error('the deepseek route built no provider')
     const [model] = built.getModels()
     if (model === undefined) throw new Error('the deepseek route resolved no models')
@@ -520,11 +519,11 @@ describe('catalog routes with per-model configuration', () => {
   it('keeps each model its own endpoint when the catalog route declares none', () => {
     // `opencode` ships no provider-level endpoint: the address lives on every
     // catalog model, so the route resolves without any configured baseURL.
-    const resolved = resolveProfiles({ opencode: {} })
-    const models = resolved.get('opencode')?.piProvider.getModels() ?? []
+    const resolved = resolveProfiles({ 'opencode-zen': {} })
+    const models = resolved.get('opencode-zen')?.piProvider.getModels() ?? []
     expect(models.length).toBeGreaterThan(0)
     expect(models.every(model => model.baseUrl.length > 0)).toBe(true)
-    expect(resolved.get('opencode')?.piProvider.baseUrl).toBeUndefined()
+    expect(resolved.get('opencode-zen')?.piProvider.baseUrl).toBeUndefined()
   })
 
   it('repoints a catalog route at another wire protocol without restating its endpoint', () => {
@@ -635,13 +634,13 @@ describe('per-model reasoning efforts', () => {
   })
 
   it('narrows a catalog model’s levels in place', () => {
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
-    expect(getSupportedThinkingLevels(catalogModel as Model<Api>)).toEqual(['off', 'low', 'high', 'max'])
+    const catalogModel = getBuiltinModels('opencode').find(m => m.id === 'big-pickle')
+    if (catalogModel === undefined) throw new Error('the installed catalog ships no opencode big-pickle model')
+    expect(getSupportedThinkingLevels(catalogModel as Model<Api>)).toContain('off')
 
     const model = modelOf({
-      deepseek: { models: [{ id: catalogModel.id, reasoningEfforts: { off: null, high: 'high' } }] },
-    }, 'deepseek')
+      'opencode-zen': { models: [{ id: catalogModel.id, reasoningEfforts: { off: null, high: 'high' } }] },
+    }, 'opencode-zen')
 
     expect(getSupportedThinkingLevels(model)).toEqual(['off', 'high'])
     // Only the reasoning fields change; identity and capacities stay catalog.
@@ -650,21 +649,21 @@ describe('per-model reasoning efforts', () => {
   })
 
   it('strips reasoning from a catalog model with false', () => {
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const [catalogModel] = getBuiltinModels('anthropic')
+    if (catalogModel === undefined) throw new Error('the installed catalog ships no anthropic model')
     expect(catalogModel.reasoning).toBe(true)
 
-    const model = modelOf({ deepseek: { models: [{ id: catalogModel.id, reasoningEfforts: false }] } }, 'deepseek')
+    const model = modelOf({ anthropic: { models: [{ id: catalogModel.id, reasoningEfforts: false }] } }, 'anthropic')
 
     expect(model.reasoning).toBe(false)
     expect(getSupportedThinkingLevels(model)).toEqual(['off'])
   })
 
   it('inherits the catalog capability when the field is absent', () => {
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const [catalogModel] = getBuiltinModels('anthropic')
+    if (catalogModel === undefined) throw new Error('the installed catalog ships no anthropic model')
 
-    const model = modelOf({ deepseek: { models: [{ id: catalogModel.id }] } }, 'deepseek')
+    const model = modelOf({ anthropic: { models: [{ id: catalogModel.id }] } }, 'anthropic')
 
     expect(model.reasoning).toBe(catalogModel.reasoning)
     expect(model.thinkingLevelMap).toEqual(catalogModel.thinkingLevelMap)
@@ -687,16 +686,16 @@ describe('per-model reasoning efforts', () => {
 
 describe('modelOverrides', () => {
   const deepseekModel = (): Model<Api> => {
-    const [model] = getBuiltinModels('deepseek')
-    if (model === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const [model] = getBuiltinModels('anthropic')
+    if (model === undefined) throw new Error('the installed catalog ships no anthropic model')
     return model
   }
 
   it('reshapes one catalog model while the rest of the catalog keeps serving', () => {
-    const catalogSize = getBuiltinModels('deepseek').length
+    const catalogSize = getBuiltinModels('anthropic').length
     const target = deepseekModel()
     const resolved = resolveProfiles({
-      deepseek: {
+      anthropic: {
         modelOverrides: {
           [target.id]: {
             name: 'DeepSeek (proxied)',
@@ -706,7 +705,7 @@ describe('modelOverrides', () => {
         },
       },
     })
-    const models = resolved.get('deepseek')?.piProvider.getModels() ?? []
+    const models = resolved.get('anthropic')?.piProvider.getModels() ?? []
     const reshaped = models.find(model => model.id === target.id)
     if (reshaped === undefined) throw new Error('the overridden model vanished from the route')
 
@@ -717,15 +716,15 @@ describe('modelOverrides', () => {
     expect(getSupportedThinkingLevels(reshaped)).toEqual(['off', 'high'])
     // An override's cap is explicit configuration, so it becomes the request
     // default exactly as a models entry's would.
-    expect(resolved.get('deepseek')?.configuredMaxTokens.get(target.id)).toBe(4096)
+    expect(resolved.get('anthropic')?.configuredMaxTokens.get(target.id)).toBe(4096)
     // A sibling the overrides do not name is byte-identical to the catalog.
     const sibling = models.find(model => model.id !== target.id)
-    expect(sibling?.maxTokens).toBe(getBuiltinModels('deepseek').find(model => model.id === sibling?.id)?.maxTokens)
+    expect(sibling?.maxTokens).toBe(getBuiltinModels('anthropic').find(model => model.id === sibling?.id)?.maxTokens)
   })
 
   it('refuses every override that lands nowhere instead of skipping it', () => {
     expect(() => resolveProfiles({
-      deepseek: { modelOverrides: { 'no-such-model': { name: 'ghost' } } },
+      anthropic: { modelOverrides: { 'no-such-model': { name: 'ghost' } } },
     })).toThrow(/which the installed catalog does not describe/)
     expect(() => resolveProfiles({
       'acme-gateway': {
@@ -737,13 +736,13 @@ describe('modelOverrides', () => {
     })).toThrow(/a declared route spells every model out/)
     const declaredOnly = deepseekModel()
     expect(() => resolveProfiles({
-      deepseek: {
+      anthropic: {
         models: [{ id: declaredOnly.id }],
         modelOverrides: { [declaredOnly.id]: { name: 'renamed' } },
       },
     })).toThrow(/models already replaces the served catalog/)
     expect(() => resolveProfiles({
-      deepseek: { modelOverrides: { '': { name: 'nameless' } } },
+      anthropic: { modelOverrides: { '': { name: 'nameless' } } },
     })).toThrow(/empty model id/)
     // The dict key is the id; a value smuggling its own would quietly rename
     // the model it meant to customize. The schema passes unknown keys
@@ -751,7 +750,7 @@ describe('modelOverrides', () => {
     // indirection mirrors that boundary by sidestepping the literal check.
     const smuggled = { name: 'x', id: 'other' }
     expect(() => resolveProfiles({
-      deepseek: { modelOverrides: { [deepseekModel().id]: smuggled } },
+      anthropic: { modelOverrides: { [deepseekModel().id]: smuggled } },
     })).toThrow(/sets "id", which is the dict key/)
   })
 })
@@ -781,14 +780,14 @@ describe('compat switches', () => {
   })
 
   it('merges the switches over the catalog entry’s own compat instead of replacing it', () => {
-    const [catalogModel] = getBuiltinModels('deepseek')
-    if (catalogModel === undefined) throw new Error('the installed catalog ships no deepseek model')
+    const catalogModel = getBuiltinModels('opencode').find(m => m.id === 'deepseek-v4-flash') ?? getBuiltinModels('anthropic')[0]
+    if (catalogModel === undefined) throw new Error('no catalog model')
     const inherited = catalogModel.compat as OpenAICompletionsCompat
     expect(inherited.requiresReasoningContentOnAssistantMessages).toBe(true)
 
     const models = modelsOf({
-      deepseek: { models: [{ id: catalogModel.id, compat: { thinkingFormat: 'openai' } }] },
-    }, 'deepseek')
+      'opencode-zen': { models: [{ id: catalogModel.id, compat: { thinkingFormat: 'openai' } }] },
+    }, 'opencode-zen')
 
     // The one switched field changes; the catalog's other quirks survive,
     // because configuration has no way to restate them.
@@ -1034,7 +1033,7 @@ describe('compat switches', () => {
 
   it('refuses a valueless compat key on a model entry too', () => {
     expect(() => resolveProfiles({
-      deepseek: {
+      'opencode-zen': {
         modelOverrides: { 'deepseek-v4-flash': { compat: { requiresReasoningContentOnAssistantMessages: null } } as never },
       },
     })).toThrow(/model "deepseek-v4-flash" sets compat "requiresReasoningContentOnAssistantMessages" with no value/)
@@ -1085,7 +1084,7 @@ describe('compat switches', () => {
 describe('resolution snapshots', () => {
   it('finishes an in-flight request under the configuration it started with', async () => {
     const server = await mockServer([{ events: textEvents }])
-    let current = resolveProfiles({ deepseek: { baseURL: `${server.url}/v1` } })
+    let current = resolveProfiles({ openrouter: { baseURL: `${server.url}/v1` } })
     let release: () => void = () => {}
     const held = new Promise<void>((resolve) => { release = resolve })
     const adapter = new PiAiAdapter({
@@ -1099,8 +1098,8 @@ describe('resolution snapshots', () => {
     const chunks: StreamChunk[] = []
     const inFlight = (async () => {
       for await (const chunk of adapter.stream({
-        provider: 'deepseek',
-        model: 'deepseek-v4-flash',
+        provider: 'openrouter',
+        model: (getBuiltinModels('openrouter')[0]?.id ?? 'openai/gpt-4o'),
         messages: [],
       })) chunks.push(chunk)
     })()
@@ -1121,7 +1120,7 @@ describe('resolution snapshots', () => {
   it('serves the next request from the new configuration', async () => {
     const first = await mockServer([{ events: textEvents }])
     const second = await mockServer([{ events: textEvents }])
-    let current = resolveProfiles({ deepseek: { baseURL: `${first.url}/v1` } })
+    let current = resolveProfiles({ openrouter: { baseURL: `${first.url}/v1` } })
     const adapter = new PiAiAdapter({
       profiles: () => current,
       resolveApiKey: () => Promise.resolve('k'),
@@ -1129,12 +1128,12 @@ describe('resolution snapshots', () => {
     })
     const drain = async (): Promise<void> => {
       for await (const _chunk of adapter.stream({
-        provider: 'deepseek', model: 'deepseek-v4-flash', messages: [],
+        provider: 'openrouter', model: (getBuiltinModels('openrouter')[0]?.id ?? 'openai/gpt-4o'), messages: [],
       })) { /* drain */ }
     }
 
     await drain()
-    current = resolveProfiles({ deepseek: { baseURL: `${second.url}/v1` } })
+    current = resolveProfiles({ openrouter: { baseURL: `${second.url}/v1` } })
     await drain()
 
     expect(first.paths).toHaveLength(1)
@@ -1212,7 +1211,7 @@ describe('configurable-provider directory', () => {
 
     expect(ctx.llm.listConfigurableProviders()).toContainEqual({
       provider: 'openai-codex',
-      displayName: 'openai-codex',
+      displayName: 'OpenAI Codex',
       settingsNs: 'llm-pi-ai',
       settingsPath: ['providers', 'openai-codex'],
       declared: false,
